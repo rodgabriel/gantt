@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.NVarChar(255)
+  createdAt DateTime @default(dbgenerated("getdate()")) @db.DateTime
+  tasks     Task[]
+}
+
+model Task {
+  id        Int      @id @default(autoincrement())
+  projectId Int
+  name      String   @db.NVarChar(255)
+  startDate DateTime @db.DateTime
+  endDate   DateTime @db.DateTime
+
+  project     Project      @relation(fields: [projectId], references: [id])
+  assignments Assignment[]
+}
+
+model Team {
+  id          Int     @id @default(autoincrement())
+  name        String  @db.NVarChar(255)
+  description String? @db.NVarChar(500)
+
+  members TeamMember[]
+}
+
+model TeamMember {
+  id     Int     @id @default(autoincrement())
+  teamId Int
+  name   String  @db.NVarChar(255)
+  email  String  @unique @db.NVarChar(255)
+  color  String? @db.VarChar(7)
+
+  team Team @relation(fields: [teamId], references: [id])
+
+  assignments Assignment[]
+}
+
+model Assignment {
+  id           Int      @id @default(autoincrement())
+  taskId       Int
+  teamMemberId Int
+  startDate    DateTime @db.DateTime
+  endDate      DateTime @db.DateTime
+
+  task       Task       @relation(fields: [taskId], references: [id])
+  teamMember TeamMember @relation(fields: [teamMemberId], references: [id])
+}
