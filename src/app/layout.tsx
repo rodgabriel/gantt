@@ -10,6 +10,7 @@ const ralewaySans = Raleway({
 const italianaSans = Italiana({
   variable: "--display-font",
   weight: "400",
+  subsets: ["latin"],
 });
 
 export const metadata: Metadata = {

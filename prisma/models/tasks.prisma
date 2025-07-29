@@ -1,0 +1,23 @@
+model Tasks {
+    id String @id @default(uuid())
+    name String 
+    startDate String?
+    endDate String?
+
+    assignments Assignments[]
+
+    projectId String
+
+    project Projects @relation(fields: [projectId], references: [id])
+}
+
+model Assignments {
+    id String @id @default(uuid())
+    taskId String 
+    startDate String
+    endDate String
+    memberId String
+
+    task Tasks @relation(fields: [taskId], references: [id])
+    member Members @relation(fields: [memberId], references: [id], onUpdate: NoAction)
+}

@@ -1,0 +1,18 @@
+model Projects {
+    id String @id @default(uuid())
+    name String
+
+    members Members[]
+    tasks Tasks[]
+}
+
+model Members {
+    id String @id @default(uuid())
+    name String
+    projectId String
+
+    project Projects @relation(fields: [projectId], references: [id])
+
+    assignments Assignments[]
+}
+

@@ -1,56 +1,23 @@
+"use client";
+
+import { Assignments, Tasks } from "@/generated/prisma";
+import api from "@/lib/api";
 import { useGanttStore } from "@/store/useGanttStore";
-import { Task } from "@/types/task";
 import moment from "moment";
+import { useEffect, useState } from "react";
 
 const TimelineBody = () => {
   const { unitCellWidth } = useGanttStore();
-  const tasks: Task[] = [
-    {
-      id: "1",
-      name: "Task 1",
-      startDate: "2025-07-14T00:00:00Z",
-      endDate: "2025-07-22T00:00:00Z",
-      projectId: "P1",
-      assignments: [
-        {
-          memberId: "M1",
-          start: "2025-07-14T00:00:00Z",
-          end: "2025-07-17T00:00:00Z",
-        },
-        {
-          memberId: "M2",
-          start: "2025-07-17T00:00:00Z",
-          end: "2025-07-22T00:00:00Z",
-        },
-        {
-          memberId: "M3",
-          start: "2025-07-14T00:00:00Z",
-          end: "2025-07-22T00:00:00Z",
-        },
-      ],
-    },
-    {
-      id: "2",
-      name: "Task 2",
-      startDate: "2025-07-01T00:00:00Z",
-      endDate: "2025-07-09T00:00:00Z",
-      projectId: "P1",
-    },
-    {
-      id: "3",
-      name: "Task 3",
-      startDate: "2025-07-06T00:00:00Z",
-      endDate: "2025-07-17T00:00:00Z",
-      projectId: "P1",
-    },
-    {
-      id: "4",
-      name: "Task 4",
-      startDate: "2025-06-28T00:00:00Z",
-      endDate: "2025-07-04T00:00:00Z",
-      projectId: "P1",
-    },
-  ];
+  const [tasks, setTasks] = useState<
+    Array<Tasks & { assignments: Assignments[] }>
+  >([]);
+
+  useEffect(() => {
+    api
+      .get("/tasks")
+      .then((response) => setTasks(response.data))
+      .catch((error) => console.error(error));
+  }, []);
   return (
     <div className="flex flex-1">
       <div className="flex flex-col w-full gap-4 py-2">

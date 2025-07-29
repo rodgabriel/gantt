@@ -13,6 +13,7 @@ import {
 import { ptBR } from "date-fns/locale";
 import React from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
+import TimelineMembers from "./Members";
 import TimelineSettings from "./Settings";
 
 interface TimelineHeaderProps {
@@ -43,7 +44,12 @@ const TimelineHeader: React.FC<TimelineHeaderProps> = ({
 
   return (
     <div className="border-b border-gray-100">
-      <TimelineSettings />
+      <div className="flex justify-end items-center p-4 gap-8">
+        <TimelineMembers />
+        <div className="flex-1 w-full" />
+        <TimelineSettings />
+      </div>
+
       <div className="z-10 overflow-x-auto sticky top-0 flex  flex-col flex-nowrap min-w-max">
         <div className="flex flex-row">
           {weeks.map((weekStart) => {
