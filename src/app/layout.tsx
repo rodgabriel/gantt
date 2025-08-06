@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import { Italiana, Raleway } from "next/font/google";
+import { Italiana, Montserrat, Raleway } from "next/font/google";
 import "./globals.css";
 
 const ralewaySans = Raleway({
+  variable: "--accent-font",
+  subsets: ["latin"],
+});
+
+const montserratSans = Montserrat({
   variable: "--body-font",
   subsets: ["latin"],
 });
@@ -26,7 +31,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${ralewaySans.variable} ${italianaSans.variable} antialiased`}
+        className={`${ralewaySans.variable} ${italianaSans.variable} ${montserratSans.variable} antialiased`}
       >
         {children}
       </body>

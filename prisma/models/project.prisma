@@ -10,6 +10,7 @@ model Members {
     id String @id @default(uuid())
     name String
     projectId String
+    color String?
 
     project Projects @relation(fields: [projectId], references: [id])
 

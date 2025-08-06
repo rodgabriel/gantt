@@ -7,18 +7,18 @@ const TimelineSettings = () => {
   );
 
   const handleWidthChange = (width: number): void => {
-    const cellWidth = width < 60 ? 60 : width > 500 ? 500 : width;
+    const cellWidth = width < 42 ? 42 : width > 500 ? 500 : width;
     setUnitCellWidth(cellWidth);
   };
 
   return (
     <div className="flex gap-2 justify-center items-center">
       <ZoomIn
-        onClick={() => handleWidthChange(unitCellWidth + 25)}
+        onClick={() => handleWidthChange(unitCellWidth + 12)}
         className="cursor-pointer"
       />
       <ZoomOut
-        onClick={() => handleWidthChange(unitCellWidth - 25)}
+        onClick={() => handleWidthChange(unitCellWidth - 12)}
         className="cursor-pointer"
       />
     </div>

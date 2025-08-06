@@ -1,15 +1,20 @@
 "use client";
 
 import TimelineBody from "@/components/Timeline/Body";
-import TimelineHeader from "@/components/Timeline/Header";
+import TimelineTopbar from "@/components/Timeline/Topbar";
+import { DndContext } from "@dnd-kit/core";
 import React from "react";
 
 const GanttPage: React.FC = () => {
   return (
-    <div className="h-screen flex flex-col font-body">
-      <TimelineHeader />
-      <TimelineBody />
-    </div>
+    <DndContext>
+      <div className="h-screen flex flex-col font-body">
+        <TimelineTopbar />
+        <div className="flex-1 h-full w-full flex flex-row">
+          <TimelineBody />
+        </div>
+      </div>
+    </DndContext>
   );
 };
 

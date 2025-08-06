@@ -3,7 +3,11 @@ import prisma from "@/lib/prisma";
 export async function GET() {
   const tasks = await prisma.tasks.findMany({
     include: {
-      assignments: true,
+      assignments: {
+        include: {
+          member: true,
+        },
+      },
     },
   });
 
