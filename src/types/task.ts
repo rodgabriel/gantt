@@ -7,8 +7,8 @@ export type Task = {
   assignments?: TaskAssignment[];
 };
 
-type TaskAssignment = {
+export type TaskAssignment = {
   memberId: string;
-  start: string;
-  end: string;
+  startDate: string;
+  endDate: string;
 };

@@ -1,4 +1,5 @@
 "use client";
+import { useTimeline } from "@/contexts/TimelineContext/useTimeline";
 import { Store, useGanttStore } from "@/store/useGanttStore";
 import clsx from "clsx";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
@@ -9,47 +10,38 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 
 const TimelineHeader: React.FC = () => {
   moment.locale("pt-br");
-  const { unitCellWidth, selectedMonth } = useGanttStore<Store>(
+  const { unitCellWidth, setSelectedMonth } = useGanttStore<Store>(
     (state) => state
   );
 
-  const currentMonth = moment().format("MMMM/YY");
-  const previousMonth = moment().subtract(1, "month").format("MMMM/YY");
-  const nextMonth = moment().add(1, "month").format("MMMM/YY");
-
-  const monthStart: Date = moment(selectedMonth, "MMMM/YY")
-    .startOf("M")
-    .toDate();
-  const monthEnd: Date = moment(selectedMonth, "MMMM/YY").endOf("M").toDate();
-  const daysOfMonth: Date[] = [];
-  const currentDay = moment(monthStart);
-
-  while (currentDay.isSameOrBefore(monthEnd, "day")) {
-    daysOfMonth.push(currentDay.toDate());
-    currentDay.add(1, "day");
-  }
-
-  const today: Date = moment(new Date()).startOf("day").toDate();
-
-  const start = moment(monthStart).startOf("isoWeek");
-  const end = moment(monthEnd).endOf("month");
-
-  const weeks: Date[] = [];
-
-  const current = start.clone();
-  while (current.isSameOrBefore(end, "day")) {
-    weeks.push(current.toDate());
-    current.add(1, "week");
-  }
+  const {
+    weeks,
+    daysOfMonth,
+    today,
+    monthStart,
+    monthEnd,
+    previousMonth,
+    nextMonth,
+  } = useTimeline();
 
   return (
     <div className="border-b border-gray-100 min-h-16 h-16 flex flex-row">
       <div className="min-w-56 max-w-56 w-56 flex flex-col justify-between items-center px-4 py-1">
-        <button className="bg-blue-200 text-sm cursor-pointer px-6 h-6 w-full rounded-2xl flex justify-between items-center">
+        <button
+          className="bg-blue-200 text-sm cursor-pointer px-6 h-6 w-full rounded-2xl flex justify-between items-center"
+          onClick={() => {
+            setSelectedMonth(previousMonth);
+          }}
+        >
           <ChevronLeftIcon size={18} className="text-blue-700" />
           <p className="leading-3 capitalize">{previousMonth}</p>
         </button>
-        <button className="bg-blue-200 text-sm cursor-pointer px-6 h-6 w-full rounded-2xl flex justify-between items-center gap-4">
+        <button
+          className="bg-blue-200 text-sm cursor-pointer px-6 h-6 w-full rounded-2xl flex justify-between items-center gap-4"
+          onClick={() => {
+            setSelectedMonth(nextMonth);
+          }}
+        >
           <p className="leading-3 capitalize">{nextMonth}</p>
           <ChevronRightIcon size={18} className="text-blue-700" />
         </button>
@@ -80,11 +72,13 @@ const TimelineHeader: React.FC = () => {
                   minWidth: `${unitCellWidth * daysInThisWeek.length}px`,
                 }}
               >
-                <div className="py-1">
-                  {`${moment(clampedStart).format("D MMM")} - ${moment(
-                    clampedEnd
-                  ).format("D MMM")}`}
-                </div>
+                {daysInThisWeek.length > 1 && (
+                  <div className="py-1">
+                    {`${moment(clampedStart).format("D MMM")} - ${moment(
+                      clampedEnd
+                    ).format("D MMM")}`}
+                  </div>
+                )}
               </div>
             );
           })}
@@ -111,7 +105,7 @@ const TimelineHeader: React.FC = () => {
                 <Tooltip>
                   <TooltipTrigger>
                     {unitCellWidth >= 50 && (
-                      <span className="text-gray-600  uppercase text-sm">
+                      <span className="text-gray-600  uppercase text-sm mr-1">
                         {moment(unitDate).format("ddd").slice(0, 1)}
                       </span>
                     )}
@@ -121,7 +115,7 @@ const TimelineHeader: React.FC = () => {
                   </TooltipTrigger>
                   <TooltipContent>
                     <p className="capitalize">
-                      {moment(unitDate).format("ddd")}
+                      {moment(unitDate).format("dddd")}
                     </p>
                   </TooltipContent>
                 </Tooltip>

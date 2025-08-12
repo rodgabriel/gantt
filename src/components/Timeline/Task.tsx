@@ -1,12 +1,12 @@
 "use client";
 
+import { useTimeline } from "@/contexts/TimelineContext/useTimeline";
 import { Assignments, Members, Tasks } from "@/generated/prisma";
 import api from "@/lib/api";
-import { cn } from "@/lib/utils";
 import { useGanttStore } from "@/store/useGanttStore";
-import { darken } from "@/utils/colors";
 import { useDndMonitor, useDroppable } from "@dnd-kit/core";
 import moment from "moment";
+import TimelineAssignment from "./Assignment";
 
 const PADDING = 8;
 
@@ -16,6 +16,7 @@ interface TimelineTaskProps {
 }
 
 const TimelineTask = ({ task, refreshTasks }: TimelineTaskProps) => {
+  const { selectedMonth } = useTimeline();
   const { unitCellHeight, unitCellWidth, unitCellMarginBottom } =
     useGanttStore();
 
@@ -40,6 +41,7 @@ const TimelineTask = ({ task, refreshTasks }: TimelineTaskProps) => {
             taskId: task.id,
             memberId,
             startDate,
+            selectedMonth,
           })
           .then(() => refreshTasks());
       }
@@ -48,14 +50,14 @@ const TimelineTask = ({ task, refreshTasks }: TimelineTaskProps) => {
 
   const taskHeight =
     unitCellHeight * (task.assignments.length || 1) +
-    unitCellMarginBottom * Math.min(task.assignments.length - 1, 0) +
+    unitCellMarginBottom * Math.max(task.assignments.length - 1, 0) +
     PADDING * 3;
 
   return (
     <div
       key={task.id}
       className="flex flex-row border-b"
-      style={{ height: taskHeight }}
+      style={{ height: taskHeight, minHeight: taskHeight }}
       ref={setNodeRef}
     >
       <div
@@ -81,75 +83,13 @@ const TimelineTask = ({ task, refreshTasks }: TimelineTaskProps) => {
           .sort((a, b) =>
             moment(a.startDate).isBefore(moment(b.startDate)) ? -1 : 1
           )
-          .map((as, index) => {
-            const assignmentDuration =
-              moment
-                .utc(as.endDate)
-                .endOf("day")
-                .diff(moment.utc(as.startDate).startOf("day"), "days") + 1;
-
-            const assignmentWidth = assignmentDuration * unitCellWidth;
-
-            const differenceFromStartOfMonth = moment
-              .utc(as.startDate)
-              .startOf("day")
-              .diff(moment.utc().startOf("month").startOf("day"), "days");
-
-            const assignmentOffsetLeft =
-              differenceFromStartOfMonth * unitCellWidth;
-
-            const initials = as.member.name
-              .split(" ")
-              .filter((word) => word.length > 0)
-              .map((word) => word[0].toUpperCase())
-              .join("")
-              .slice(0, 2);
-
-            return (
-              <div
-                key={as.id}
-                className={cn(
-                  as.member.color === null && "bg-gray-500",
-                  "absolute rounded-xl py-2 px-4 flex flex-col items-start cursor-pointer"
-                )}
-                style={{
-                  backgroundColor: as.member.color
-                    ? `${as.member.color}CC`
-                    : "",
-                  color: as.member.color ? darken(as.member.color) : "#000",
-                  height: unitCellHeight,
-                  width: assignmentWidth,
-                  left: `${assignmentOffsetLeft}px`,
-                  top: index * unitCellHeight + PADDING + PADDING * index,
-                }}
-              >
-                {assignmentWidth >= unitCellWidth * 2 && (
-                  <small
-                    className={cn(
-                      assignmentWidth > unitCellWidth * 2
-                        ? "text-xs"
-                        : "text-[0.65rem]",
-                      "font-normal leading-none text-gray-800"
-                    )}
-                  >
-                    {moment.utc(as.startDate).format("DD/MM")} —{" "}
-                    {moment.utc(as.endDate).format("DD/MM")}
-                  </small>
-                )}
-                <div>
-                  {assignmentWidth < unitCellWidth * 3 ? (
-                    <p className="leading-normal text-lg font-bold">
-                      {initials}
-                    </p>
-                  ) : (
-                    <p className="leading-normal text-lg font-bold">
-                      {as.member.name}
-                    </p>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+          .map((assignment, index) => (
+            <TimelineAssignment
+              key={assignment.id}
+              assignment={assignment}
+              index={index}
+            />
+          ))}
       </div>
     </div>
   );

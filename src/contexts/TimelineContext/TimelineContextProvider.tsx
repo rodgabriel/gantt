@@ -16,17 +16,22 @@ interface TimelineContextProviderProps {
 export const TimelineContextProvider: React.FC<
   TimelineContextProviderProps
 > = ({ children }) => {
+  moment.locale("pt-br");
   const { selectedMonth } = useGanttStore<Store>((state) => state);
 
   const value = useMemo<TimelineContextType>(() => {
-    const currentMonth = moment().format("MMMM/YY");
-    const previousMonth = moment().subtract(1, "month").format("MMMM/YY");
-    const nextMonth = moment().add(1, "month").format("MMMM/YY");
+    const currentMonth = moment().format("MM/YY");
+    const previousMonth = moment(selectedMonth, "MM/YY")
+      .clone()
+      .subtract(1, "month")
+      .format("MM/YY");
+    const nextMonth = moment(selectedMonth, "MM/YY")
+      .clone()
+      .add(1, "month")
+      .format("MM/YY");
 
-    const monthStart = moment(selectedMonth, "MMMM/YY")
-      .startOf("month")
-      .toDate();
-    const monthEnd = moment(selectedMonth, "MMMM/YY").endOf("month").toDate();
+    const monthStart = moment(selectedMonth, "MM/YY").startOf("month").toDate();
+    const monthEnd = moment(selectedMonth, "MM/YY").endOf("month").toDate();
 
     const daysOfMonth: Date[] = [];
     const currentDay = moment(monthStart);

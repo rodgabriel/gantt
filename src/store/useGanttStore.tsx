@@ -22,7 +22,7 @@ export const useGanttStore = create<GanttStore>()(
       unitCellWidth: 54,
       unitCellHeight: 52,
       unitCellMarginBottom: 8,
-      selectedMonth: moment().format("MMMM/YY"),
+      selectedMonth: moment().format("MM/YY"),
 
       setUnitCellWidth: (width: number): void => set({ unitCellWidth: width }),
       setSelectedMonth: (month: string): void => set({ selectedMonth: month }),
