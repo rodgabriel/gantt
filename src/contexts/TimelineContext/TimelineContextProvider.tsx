@@ -36,7 +36,9 @@ export const TimelineContextProvider: React.FC<
     const daysOfMonth: Date[] = [];
     const currentDay = moment(monthStart);
     while (currentDay.isSameOrBefore(monthEnd, "day")) {
-      daysOfMonth.push(currentDay.toDate());
+      if (currentDay.day() !== 0 && currentDay.day() !== 6) {
+        daysOfMonth.push(currentDay.toDate());
+      }
       currentDay.add(1, "day");
     }
 

@@ -2,7 +2,7 @@
 import { useTimeline } from "@/contexts/TimelineContext/useTimeline";
 import { Store, useGanttStore } from "@/store/useGanttStore";
 import clsx from "clsx";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { PlusCircleIcon } from "lucide-react";
 import moment from "moment";
 import "moment/locale/pt-br";
 import React from "react";
@@ -10,40 +10,16 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 
 const TimelineHeader: React.FC = () => {
   moment.locale("pt-br");
-  const { unitCellWidth, setSelectedMonth } = useGanttStore<Store>(
-    (state) => state
-  );
+  const { unitCellWidth } = useGanttStore<Store>((state) => state);
 
-  const {
-    weeks,
-    daysOfMonth,
-    today,
-    monthStart,
-    monthEnd,
-    previousMonth,
-    nextMonth,
-  } = useTimeline();
+  const { weeks, daysOfMonth, today, monthStart, monthEnd } = useTimeline();
 
   return (
-    <div className="border-b border-gray-100 min-h-16 h-16 flex flex-row">
-      <div className="min-w-56 max-w-56 w-56 flex flex-col justify-between items-center px-4 py-1">
-        <button
-          className="bg-blue-200 text-sm cursor-pointer px-6 h-6 w-full rounded-2xl flex justify-between items-center"
-          onClick={() => {
-            setSelectedMonth(previousMonth);
-          }}
-        >
-          <ChevronLeftIcon size={18} className="text-blue-700" />
-          <p className="leading-3 capitalize">{previousMonth}</p>
-        </button>
-        <button
-          className="bg-blue-200 text-sm cursor-pointer px-6 h-6 w-full rounded-2xl flex justify-between items-center gap-4"
-          onClick={() => {
-            setSelectedMonth(nextMonth);
-          }}
-        >
-          <p className="leading-3 capitalize">{nextMonth}</p>
-          <ChevronRightIcon size={18} className="text-blue-700" />
+    <div className="border-b border-gray-100 min-h-16 h-16 flex flex-row border-r">
+      <div className="min-w-80 max-w-80 w-80 flex justify-end items-center px-4 py-1">
+        <button className="border border-gray-200 text-sm cursor-pointer px-6 py-5 h-6 w-fit rounded-2xl flex gap-4 items-center transition-all hover:bg-gray-100">
+          <PlusCircleIcon size={24} className="text-blue-700" />
+          <p className="leading-3 capitalize">Adicionar task</p>
         </button>
       </div>
       <div className="z-10 overflow-visible sticky top-0 flex  flex-col flex-nowrap min-w-max flex-1">
@@ -59,7 +35,9 @@ const TimelineHeader: React.FC = () => {
             const current = clampedStart.clone();
 
             while (current.isSameOrBefore(clampedEnd, "day")) {
-              daysInThisWeek.push(current.toDate());
+              if (current.day() !== 0 && current.day() !== 6) {
+                daysInThisWeek.push(current.toDate());
+              }
               current.add(1, "day");
             }
 

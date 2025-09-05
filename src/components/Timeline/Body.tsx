@@ -17,7 +17,6 @@ const TimelineBody = () => {
 
   const getTasks = useCallback(() => {
     const query = new URLSearchParams();
-
     query.append("start-date", moment(monthStart).toString());
     query.append("end-date", moment(monthEnd).toString());
 
@@ -33,12 +32,49 @@ const TimelineBody = () => {
     getTasks();
   }, [getTasks, selectedMonth]);
 
+  const sortedTasks = [...(tasks ?? [])].sort((a, b) => {
+    const getSortedMemberNames = (
+      task: Tasks & { assignments: Array<Assignments & { member: Members }> }
+    ) =>
+      task.assignments
+        .map((asg) => asg.member.name?.trim())
+        .filter(Boolean)
+        .sort()
+        .join(",");
+
+    const membersA = getSortedMemberNames(a);
+    const membersB = getSortedMemberNames(b);
+
+    const memberCompare = membersA.localeCompare(membersB);
+    if (memberCompare !== 0) return memberCompare;
+
+    const getMinStartDate = (
+      task: Tasks & { assignments: Array<Assignments & { member: Members }> }
+    ) => {
+      const dates = task.assignments
+        .map((asg) => ({
+          name: asg.member.name?.trim(),
+          date: new Date(asg.startDate).getTime(),
+        }))
+        .filter((asg) => asg.name);
+      return dates.length > 0
+        ? Math.min(...dates.map((d) => d.date))
+        : Infinity;
+    };
+
+    return getMinStartDate(a) - getMinStartDate(b);
+  });
+
   return (
     <div className="flex flex-col">
       <TimelineHeader />
       <div className="flex flex-col w-full h-full  border-l relative">
-        {tasks.map((task) => (
-          <TimelineTask key={task.id} task={task} refreshTasks={getTasks} />
+        {sortedTasks.map((task) => (
+          <TimelineTask
+            key={task.id}
+            task={task}
+            refreshTasks={() => getTasks()}
+          />
         ))}
       </div>
     </div>

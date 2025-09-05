@@ -15,12 +15,18 @@ export async function PUT(request: Request) {
     .toISOString();
 
   if (endDate < startDate) {
-    return NextResponse.json({
-      status: 400,
-      data: {
-        errors: ["End Date cannot be before Start Date!"],
+    return NextResponse.json(
+      {
+        data: {
+          errors: [
+            "A data de término não pode ser menor que a data de início.",
+          ],
+        },
       },
-    });
+      {
+        status: 400,
+      }
+    );
   }
 
   const assignment = await prisma.assignments.update({
@@ -53,7 +59,7 @@ export async function POST(request: Request) {
   const startDate = baseDate.toISOString();
   const endDate = baseDate.clone().add(1, "day").toISOString();
 
-  await prisma.assignments.create({
+  const assignment = await prisma.assignments.create({
     data: {
       taskId: data.taskId,
       memberId: data.memberId,
@@ -66,22 +72,54 @@ export async function POST(request: Request) {
     where: { id: data.taskId },
   });
 
-  const updateData: Record<string, string> = {};
+  if (task && task.id) {
+    const updateData: Record<string, string> = {};
 
-  if (!task?.startDate || startDate < task.startDate) {
-    updateData.startDate = startDate;
+    if (!task?.startDate || startDate < task?.startDate) {
+      updateData.startDate = startDate;
+    }
+
+    if (!task?.endDate || endDate > task?.endDate) {
+      updateData.endDate = endDate;
+    }
+
+    if (Object.keys(updateData).length > 0) {
+      await prisma.tasks.update({
+        where: { id: data.taskId },
+        data: updateData,
+      });
+    }
   }
 
-  if (!task?.endDate || endDate > task.endDate) {
-    updateData.endDate = endDate;
+  return NextResponse.json({ assignment }, { status: 200 });
+}
+
+export async function DELETE(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id");
+
+  if (!id) {
+    return NextResponse.json(
+      {
+        data: {
+          errors: ["Nenhum assignment encontrado com o id informado."],
+        },
+      },
+      { status: 400 }
+    );
   }
 
-  if (Object.keys(updateData).length > 0) {
-    await prisma.tasks.update({
-      where: { id: data.taskId },
-      data: updateData,
-    });
+  try {
+    await prisma.assignments.delete({ where: { id } });
+    return NextResponse.json({ message: `Assingment deletado com sucesso.` });
+  } catch {
+    return NextResponse.json(
+      {
+        data: {
+          errors: ["Não foi possível deletar este assignment."],
+        },
+      },
+      { status: 400 }
+    );
   }
-
-  return NextResponse;
 }
