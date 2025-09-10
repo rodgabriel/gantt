@@ -10,6 +10,7 @@ import {
   getBusinessDaysBetween,
   getDateFromBusinessIndex,
 } from "@/utils/timeline";
+import { useDndMonitor, useDraggable } from "@dnd-kit/core";
 import moment from "moment";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -68,34 +69,39 @@ const TimelineAssignment = memo(
 
     useEffect(() => {
       setWidth(initialWidth);
+      widthRef.current = initialWidth;
     }, [initialWidth]);
 
-    const pxToDates = (leftPx: number, widthPx: number) => {
-      const monthStartMoment = moment(selectedMonth, "MM/YY")
-        .utc()
-        .startOf("month");
+    const pxToDates = useCallback(
+      (leftPx: number, widthPx: number) => {
+        const monthStartMoment = moment(selectedMonth, "MM/YY")
+          .utc()
+          .startOf("month");
 
-      const startBusinessIndex = Math.round(leftPx / unitCellWidth);
-      const endBusinessIndex =
-        startBusinessIndex + Math.round(widthPx / unitCellWidth) - 1;
+        const startBusinessIndex = Math.round(leftPx / unitCellWidth);
+        const endBusinessIndex =
+          startBusinessIndex + Math.round(widthPx / unitCellWidth) - 1;
 
-      const startDate = getDateFromBusinessIndex(
-        startBusinessIndex,
-        monthStartMoment
-      ).toISOString();
-      const endDate = getDateFromBusinessIndex(
-        endBusinessIndex,
-        monthStartMoment
-      ).toISOString();
+        const startDate = getDateFromBusinessIndex(
+          startBusinessIndex,
+          monthStartMoment
+        ).toISOString();
+        const endDate = getDateFromBusinessIndex(
+          endBusinessIndex,
+          monthStartMoment
+        ).toISOString();
 
-      return { startDate, endDate };
-    };
+        return { startDate, endDate };
+      },
+      [selectedMonth, unitCellWidth]
+    );
 
     const onResizeEnd = async (
       id: string,
       startDate: string,
       endDate: string
     ) => {
+      console.log({ startDate, endDate });
       await api.put("/tasks/assignments", {
         assignmentId: id,
         startDate,
@@ -103,11 +109,14 @@ const TimelineAssignment = memo(
       });
     };
 
-    const onDelete = async (id: string) => {
-      await api
-        .delete(`/tasks/assignments?id=${id}`)
-        .then(() => refreshTasks());
-    };
+    const onDelete = useCallback(
+      async (id: string) => {
+        await api
+          .delete(`/tasks/assignments?id=${id}`)
+          .then(() => refreshTasks());
+      },
+      [refreshTasks]
+    );
 
     const startResize = useCallback(
       (direction: "left" | "right", e: React.PointerEvent) => {
@@ -153,7 +162,7 @@ const TimelineAssignment = memo(
         document.addEventListener("pointermove", handleMove);
         document.addEventListener("pointerup", handleUp);
       },
-      [unitCellWidth]
+      [unitCellWidth, assignment, pxToDates]
     );
 
     useEffect(() => {
@@ -170,7 +179,7 @@ const TimelineAssignment = memo(
       return () => {
         window.removeEventListener("keydown", handleKeyDown);
       };
-    }, [isSelected, assignment.id, setSelectedAssignmentId]);
+    }, [isSelected, assignment.id, setSelectedAssignmentId, onDelete]);
 
     const initials = assignment.member.name
       .split(" ")
@@ -179,15 +188,68 @@ const TimelineAssignment = memo(
       .join("")
       .slice(0, 2);
 
+    const draggableId = `assignment-${assignment.id}`;
+
+    const {
+      attributes,
+      listeners,
+      setNodeRef: setDraggableNodeRef,
+      transform,
+    } = useDraggable({
+      id: draggableId,
+      data: { type: "assignment", assignmentId: assignment.id },
+    });
+
+    const transformX = transform?.x ?? 0;
+    const snappedTransformX =
+      Math.round(transformX / unitCellWidth) * unitCellWidth;
+
+    const combinedRef = (el: HTMLDivElement | null) => {
+      ref.current = el;
+      setDraggableNodeRef(el);
+    };
+
+    useDndMonitor({
+      onDragEnd: async (event) => {
+        if (event.active.data.current?.type !== "assignment") return;
+        if (event.active.id !== draggableId) return;
+
+        const deltaX = event.delta?.x ?? 0;
+
+        const snappedDeltaPx =
+          Math.round(deltaX / unitCellWidth) * unitCellWidth;
+
+        const newLeft = Math.max(
+          0,
+          Math.round(leftRef.current + snappedDeltaPx)
+        );
+
+        if (newLeft === leftRef.current) return;
+
+        setLeftOffset(newLeft);
+        leftRef.current = newLeft;
+
+        const { startDate, endDate } = pxToDates(newLeft, widthRef.current);
+
+        await onResizeEnd(assignment.id, startDate, endDate);
+        refreshTasks();
+      },
+    });
+
     return (
       <div
         key={assignment.id}
-        ref={ref}
-        onClick={() => setSelectedAssignmentId(assignment.id)}
+        ref={combinedRef}
+        {...listeners}
+        {...attributes}
+        onClick={() => {
+          console.log(assignment.id);
+          setSelectedAssignmentId(assignment.id);
+        }}
         className={cn(
           assignment.member.color === null && "bg-gray-500",
           "absolute rounded-xl py-2 px-4 flex flex-row justify-between items-center gap-2 cursor-pointer group",
-          isSelected && "ring-2 ring-blue-500" // highlight when selected
+          isSelected && "ring-2 ring-blue-500"
         )}
         style={{
           backgroundColor: assignment.member.color
@@ -201,6 +263,7 @@ const TimelineAssignment = memo(
           minWidth: unitCellWidth,
           left: `${leftOffset}px`,
           top: index * unitCellHeight + PADDING + PADDING * index,
+          transform: `translateX(${snappedTransformX}px)`,
         }}
       >
         <div

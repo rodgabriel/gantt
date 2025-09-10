@@ -6,7 +6,10 @@ interface DraggableProps extends PropsWithChildren {
 }
 
 const Draggable = ({ id, children }: DraggableProps) => {
-  const { attributes, listeners, setNodeRef, transform } = useDraggable({ id });
+  const { attributes, listeners, setNodeRef, transform } = useDraggable({
+    id,
+    data: { type: "member" },
+  });
 
   const style = transform
     ? {

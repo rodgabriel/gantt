@@ -31,6 +31,8 @@ const TimelineTask = ({ task, refreshTasks }: TimelineTaskProps) => {
 
   useDndMonitor({
     onDragEnd(event: DragEndEvent) {
+      if (event.active.data.current?.type !== "member") return;
+
       if (event.over?.id !== droppableId) return;
 
       const containerRect =
